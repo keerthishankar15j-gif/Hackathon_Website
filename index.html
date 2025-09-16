@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dynamic Quiz Platform</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+    .container {
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      width: 100%;
+      max-width: 600px;
+      padding: 30px;
+      text-align: center;
+      animation: fadeIn 0.6s ease-in-out;
+      position: relative;
+      overflow: visible;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h2 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    button {
+      background: #4facfe;
+      color: white;
+      border: none;
+      font-weight: bold;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #007bff;
+    }
+    .hidden { display: none; }
+    .subjects button {
+      width: 48%;
+      margin: 1%;
+      background: #00c6ff;
+    }
+    .question {
+      margin: 15px 0;
+      text-align: left;
+    }
+    .question p {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      background: #f4f4f9;
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    input[type="radio"] { margin-right: 10px; }
+    label:hover { background: #e0f0ff; }
+    #scoreText {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 20px;
+      color: #007bff;
+    }
+    /* Emoji animation styles */
+    .emoji {
+      position: absolute;
+      font-size: 2.5rem;
+      opacity: 0.8;
+      animation-name: floatUp;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg);
+        opacity: 0.8;
+      }
+      50% {
+        transform: translateY(-20px) translateX(10px) rotate(15deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0) translateX(0) rotate(0deg);
+        opacity: 0.8;
+      }
+    }
+    .feedback-bar-container {
+      margin-top: 20px;
+      height: 25px;
+      width: 100%;
+      background-color: #e0e0e0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .feedback-bar {
+      height: 100%;
+      width: 0;
+      background-color: green;
+      text-align: center;
+      color: white;
+      font-weight: bold;
+      transition: width 0.5s ease;
+      line-height: 25px;
+    }
+    #emojiFeedback {
+      font-size: 50px;
+      margin: 10px 0;
+    }
+    #feedbackMessage {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+    #confettiCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    #confettiCanvas.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div id="loginStage">
+      <h2>Login <span class="emoji" style="top:10px; right:15px;">👋</span></h2>
+      <input type="text" id="name" placeholder="Enter your name" />
+      <input type="text" id="institute" placeholder="Enter your institute" />
+      <button onclick="goToSubjects()">Start 🚀</button>
+      <span class="emoji" style="top:50px; left:-40px; animation-duration: 4s;">🖥️</span>
+      <span class="emoji" style="bottom:30px; right:-40px; animation-duration: 5s;">📚</span>
+    </div>
+
+    <div id="subjectStage" class="hidden">
+      <h2>Select a Subject <span class="emoji" style="top:10px; right:15px;">🎓</span></h2>
+      <div class="subjects">
+        <button onclick="startQuiz('BasicComputer')">Basic Computer 💻</button>
+        <button onclick="startQuiz('ComputerNetwork')">Computer Network 🌐</button>
+        <button onclick="startQuiz('HTML')">HTML 🕸️</button>
+        <button onclick="startQuiz('Power Bi')">Power Bi 📊</button>
+      </div>
+      <span class="emoji" style="bottom:20px; left:-30px; animation-duration: 6s;">🔍</span>
+      <span class="emoji" style="top:80px; right:-30px; animation-duration: 5.5s;">📘</span>
+    </div>
+
+    <div id="quizStage" class="hidden">
+      <h2 id="quizTitle">Quiz <span class="emoji" style="top:10px; right:15px;">📝</span></h2>
+      <div id="quizQuestions"></div>
+      <button onclick="finishQuiz()">Finish Quiz ✅</button>
+      <span class="emoji" style="bottom:30px; left:-30px; animation-duration: 6.5s;">⏰</span>
+      <span class="emoji" style="top:100px; right:-30px; animation-duration: 4.8s;">🤔</span>
+    </div>
+
+    <div id="resultStage" class="hidden">
+      <h2>Results <span class="emoji" style="top:10px; right:15px;">🎉</span></h2>
+      <p id="scoreText"></p>
+
+      <div id="emojiFeedback"></div>
+      <div id="feedbackMessage"></div>
+
+      <button onclick="restart()">Try Again 🔄</button>
+      <span class="emoji" style="bottom:20px; left:-30px; animation-duration: 7s;">🏆</span>
+      <span class="emoji" style="top:70px; right:-30px; animation-duration: 5.5s;">🎯</span>
+    </div>
+
+  </div>
+
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+
+  <script>
+    const subjects = {
+      BasicComputer: [
+        { q: "Computer works on which language?", options: ["English", "Binary", "Hindi"], answer: "Binary" },
+        { q: "MS Word is used for?", options: ["Writing documents", "Playing games", "Drawing"], answer: "Writing documents" },
+        { q: "Shortcut key for paste?", options: ["Ctrl + V", "Ctrl + C", "Ctrl + X"], answer: "Ctrl + V" },
+        { q: "Which is an input device?", options: ["Mouse", "Printer", "Monitor"], answer: "Mouse" },
+        { q: "RAM is ______ memory.", options: ["Permanent", "Temporary", "Hard"], answer: "Temporary" },
+        { q: "CPU stands for?", options: ["Central Processing Unit", "Central Programming Unit", "Computer Program Utility"], answer: "Central Processing Unit" },
+        { q: "Google Chrome is a?", options: ["Browser", "Game", "Software Virus"], answer: "Browser" },
+        { q: "Which one is NOT an output device?", options: ["Monitor", "Printer", "Keyboard"], answer: "Keyboard" },
+        { q: "Full form of USB?", options: ["Universal Serial Bus", "User System Base", "Unique Software Bus"], answer: "Universal Serial Bus" },
+        { q: "Excel is mainly used for?", options: ["Making tables and calculations", "Editing photos", "Sending emails"], answer: "Making tables and calculations" },
+      ],
+      ComputerNetwork: [
+        { q: "Wi-Fi is used for?", options: ["Wireless Internet", "Printing", "Scanning"], answer: "Wireless Internet" },
+        { q: "Which device connects computers in a network?", options: ["Switch", "Keyboard", "CPU"], answer: "Switch" },
+        { q: "Full form of LAN?", options: ["Local Area Network", "Large Area Node", "Link Access Net"], answer: "Local Area Network" },
+        { q: "Internet is called?", options: ["Network of networks", "Only one computer", "CPU system"], answer: "Network of networks" },
+        { q: "Website names like www.google.com are called?", options: ["Domain Names", "IP Addresses", "File Names"], answer: "Domain Names" },
+        { q: "Which is a network protocol?", options: ["HTTP", "HTML", "CSS"], answer: "HTTP" },
+        { q: "VPN stands for?", options: ["Virtual Private Network", "Visual Protocol Network", "Variable Protocol Network"], answer: "Virtual Private Network" },
+        { q: "IP address is?", options: ["Unique identifier for a device", "Name of computer", "Type of software"], answer: "Unique identifier for a device" },
+        { q: "Which layer of OSI model is for routing?", options: ["Network Layer", "Data Link Layer", "Physical Layer"], answer: "Network Layer" },
+        { q: "Firewall is used for?", options: ["Security", "Data storage", "Web design"], answer: "Security" },
+      ],
+      HTML: [
+        { q: "HTML stands for?", options: ["HyperText Markup Language", "HighText Machine Language", "Hyperlink Text Mark Language"], answer: "HyperText Markup Language" },
+        { q: "Which tag is used for paragraph?", options: ["<p>", "<h1>", "<div>"], answer: "<p>" },
+        { q: "Which attribute is used for link?", options: ["href", "src", "alt"], answer: "href" },
+        { q: "How to insert an image?", options: ["<img>", "<picture>", "<image>"], answer: "<img>" },
+        { q: "HTML is a?", options: ["Markup Language", "Programming Language", "Database"], answer: "Markup Language" },
+        { q: "Which tag is self-closing?", options: ["<br>", "<p>", "<body>"], answer: "<br>" },
+        { q: "The root element of HTML is?", options: ["<html>", "<head>", "<body>"], answer: "<html>" },
+        { q: "To make text bold, use?", options: ["<b>", "<i>", "<u>"], answer: "<b>" },
+        { q: "Which tag is for creating lists?", options: ["<ul>", "<table>", "<div>"], answer: "<ul>" },
+        { q: "Which tag defines a table row?", options: ["<tr>", "<td>", "<th>"], answer: "<tr>" },
+      ],
+      "Power Bi": [
+        { q: "Power BI is a?", options: ["Business Analytics Tool", "Programming Language", "Database"], answer: "Business Analytics Tool" },
+        { q: "Power BI Desktop is used for?", options: ["Data Visualization", "Web Development", "Game Design"], answer: "Data Visualization" },
+        { q: "DAX stands for?", options: ["Data Analysis Expressions", "Digital Analytics X", "Data Access X"], answer: "Data Analysis Expressions" },
+        { q: "Power Query is used for?", options: ["Data Transformation", "Data Entry", "Report Sharing"], answer: "Data Transformation" },
+        { q: "Which is a visualization in Power BI?", options: ["Bar Chart", "HTML Table", "Python Script"], answer: "Bar Chart" },
+        { q: "Power BI reports can be published to?", options: ["Power BI Service", "Word Document", "Excel Sheet"], answer: "Power BI Service" },
+        { q: "What is a dashboard in Power BI?", options: ["Collection of Visuals", "Programming Code", "Data Source"], answer: "Collection of Visuals" },
+        { q: "Power BI supports real-time data?", options: ["Yes", "No", "Sometimes"], answer: "Yes" },
+        { q: "Power BI data model is?", options: ["Tabular", "Hierarchical", "Relational"], answer: "Tabular" },
+        { q: "Power BI integrates with?", options: ["Excel", "Photoshop", "AutoCAD"], answer: "Excel" },
+      ],
+    };
+
+    let user = {};
+    let selectedSubject = null;
+    let score = 0;
+
+    function goToSubjects() {
+      const name = document.getElementById("name").value.trim();
+      const institute = document.getElementById("institute").value.trim();
+      if (!name || !institute) {
+        alert("Please enter both your name and institute.");
+        return;
+      }
+      user = { name, institute };
+      document.getElementById("loginStage").classList.add("hidden");
+      document.getElementById("subjectStage").classList.remove("hidden");
+    }
+
+    function startQuiz(subject) {
+      selectedSubject = subject;
+      document.getElementById("subjectStage").classList.add("hidden");
+      document.getElementById("quizStage").classList.remove("hidden");
+
+      const quizTitle = document.getElementById("quizTitle");
+      quizTitle.textContent = `${subject} Quiz 📝`;
+
+      const quizQuestions = document.getElementById("quizQuestions");
+      quizQuestions.innerHTML = "";
+
+      subjects[subject].forEach((item, index) => {
+        const questionDiv = document.createElement("div");
+        questionDiv.className = "question";
+
+        const qText = document.createElement("p");
+        qText.textContent = `${index + 1}. ${item.q}`;
+        questionDiv.appendChild(qText);
+
+        item.options.forEach((option) => {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = `q${index}`;
+          input.value = option;
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(option));
+          questionDiv.appendChild(label);
+        });
+
+        quizQuestions.appendChild(questionDiv);
+      });
+    }
+
+    function finishQuiz() {
+      const questions = subjects[selectedSubject];
+      score = 0;
+      for (let index = 0; index < questions.length; index++) {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        if (selected && selected.value === questions[index].answer) {
+          score++;
+        }
+      }
+      document.getElementById("quizStage").classList.add("hidden");
+      document.getElementById("resultStage").classList.remove("hidden");
+
+      document.getElementById("scoreText").innerText =
+        `${user.name} (${user.institute}), you scored ${score} out of ${questions.length}.`;
+
+      const percent = (score / questions.length) * 100;
+
+      // Show emoji feedback and message
+      const emoji = percent >= 80 ? "🎉" : percent >= 50 ? "👍" : "😢";
+      const message = percent >= 80 ? "Excellent!" : percent >= 50 ? "Good job!" : "Try again!";
+
+      document.getElementById("emojiFeedback").textContent = emoji;
+      document.getElementById("feedbackMessage").textContent = message;
+
+      // Launch confetti for a high score
+      if (percent >= 80) {
+        launchConfetti();
+      }
+    }
+
+    function restart() {
+      score = 0;
+      selectedSubject = null;
+      user = {};
+      document.getElementById("resultStage").classList.add("hidden");
+      document.getElementById("loginStage").classList.remove("hidden");
+      document.getElementById("name").value = "";
+      document.getElementById("institute").value = "";
+      document.getElementById("emojiFeedback").textContent = "";
+      document.getElementById("feedbackMessage").textContent = "";
+      clearConfetti();
+    }
+
+    // Simple confetti animation from canvas-confetti library style (DIY)
+
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimationFrame;
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function randomRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function ConfettiPiece() {
+      this.x = randomRange(0, confettiCanvas.width);
+      this.y = randomRange(-confettiCanvas.height, 0);
+      this.size = randomRange(5, 10);
+      this.speedY = randomRange(1, 3);
+      this.speedX = randomRange(-1, 1);
+      this.angle = randomRange(0, 2 * Math.PI);
+      this.angleSpeed = randomRange(0.01, 0.03);
+      this.color = `hsl(${Math.floor(randomRange(0, 360))}, 70%, 60%)`;
+    }
+
+    ConfettiPiece.prototype.update = function() {
+      this.y += this.speedY;
+      this.x += this.speedX;
+      this.angle += this.angleSpeed;
+      if (this.y > confettiCanvas.height) {
+        this.y = randomRange(-confettiCanvas.height, 0);
+        this.x = randomRange(0, confettiCanvas.width);
+      }
+    };
+
+    ConfettiPiece.prototype.draw = function() {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      ctx.fillStyle = this.color;
+      ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+      ctx.restore();
+    };
+
+    function launchConfetti() {
+      confettiCanvas.classList.remove('hidden');
+      confettiPieces = [];
+      for (let i = 0; i < 150; i++) {
+        confettiPieces.push(new ConfettiPiece());
+      }
+      animateConfetti();
+      // Stop confetti after 7 seconds
+      setTimeout(clearConfetti, 7000);
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiPieces.forEach(piece => {
+        piece.update();
+        piece.draw();
+      });
+      confettiAnimationFrame = requestAnimationFrame(animateConfetti);
+    }
+
+    function clearConfetti() {
+      cancelAnimationFrame(confettiAnimationFrame);
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiCanvas.classList.add('hidden');
+      confettiPieces = [];
+    }
+  </script>
+</body>
+</html>
